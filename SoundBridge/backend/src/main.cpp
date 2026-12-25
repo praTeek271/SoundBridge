@@ -157,7 +157,7 @@ int main() {
                 std::cerr << "[WARN] Could not open device: " << ToUtf8(d.friendlyName) << "\n";
                 continue;
             }
-            if (renderer.AddDevice(dev, d.friendlyName, fmt)) {
+            if (renderer.AddDevice(dev, d.id, d.friendlyName, fmt)) {
                 std::cout << "  + Routing to: " << ToUtf8(d.friendlyName) << "\n";
             }
         }

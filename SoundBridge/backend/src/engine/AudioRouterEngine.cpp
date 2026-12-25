@@ -266,7 +266,7 @@ void AudioRouterEngine::RoutingLoop(
             auto vit = volumes.find(outputId);  if (vit != volumes.end()) gain    = vit->second;
             auto dit = delays.find(outputId);   if (dit != delays.end())  delayMs = dit->second;
 
-            renderer.AddDevice(outputDevice, outputName, format, gain, delayMs);
+            renderer.AddDevice(outputDevice, outputId, outputName, format, gain, delayMs);
         }
 
         if (renderer.DeviceCount() == 0)
@@ -278,6 +278,12 @@ void AudioRouterEngine::RoutingLoop(
         std::vector<BYTE> buffer;
 
         while (m_running.load()) {
+            // ---- Prune failed output streams first ---------------------
+            auto prunedIds = renderer.PruneFailedStreams();
+            if (!prunedIds.empty()) {
+                m_activeOutputCount = renderer.DeviceCount();
+            }
+
             // ---- Inject calibration tone if one is pending -------------
             {
                 std::lock_guard<std::mutex> cLock(m_calibMutex);

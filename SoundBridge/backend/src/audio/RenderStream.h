@@ -45,6 +45,8 @@ public:
 
     const std::wstring& Name() const { return m_name; }
 
+    bool IsFailed() const { return m_failed.load(); }
+
     // Approximate queued-but-not-yet-played audio in ms. Useful for sync diagnostics.
     double QueuedMs() const;
 
@@ -66,4 +68,5 @@ private:
 
     std::thread        m_thread;
     std::atomic<bool>  m_running{false};
+    std::atomic<bool>  m_failed{false};
 };

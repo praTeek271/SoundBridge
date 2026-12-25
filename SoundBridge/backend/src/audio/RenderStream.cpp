@@ -92,7 +92,7 @@ RenderStream::~RenderStream() {
 }
 
 void RenderStream::Push(const BYTE* data, size_t numBytes) {
-    if (numBytes == 0) return;
+    if (numBytes == 0 || !m_running.load() || m_failed.load()) return;
 
     std::lock_guard<std::mutex> lock(m_mutex);
     m_queue.insert(m_queue.end(), data, data + numBytes);
@@ -121,7 +121,10 @@ void RenderStream::RenderLoop() {
 
     while (m_running) {
         UINT32 padding = 0;
-        if (FAILED(m_client->GetCurrentPadding(&padding))) break;
+        if (FAILED(m_client->GetCurrentPadding(&padding))) {
+            m_failed = true;
+            break;
+        }
 
         UINT32 framesAvailable = m_bufferFrames - padding;
         if (framesAvailable == 0) {
@@ -130,7 +133,10 @@ void RenderStream::RenderLoop() {
         }
 
         BYTE*  renderData  = nullptr;
-        if (FAILED(m_render->GetBuffer(framesAvailable, &renderData))) break;
+        if (FAILED(m_render->GetBuffer(framesAvailable, &renderData))) {
+            m_failed = true;
+            break;
+        }
 
         const UINT32 blockAlign   = m_format.Format.nBlockAlign;
         const size_t bytesNeeded  = static_cast<size_t>(framesAvailable) * blockAlign;
@@ -165,9 +171,13 @@ void RenderStream::RenderLoop() {
             if (bytesCopied == 0) flags = AUDCLNT_BUFFERFLAGS_SILENT;
         }
 
-        m_render->ReleaseBuffer(framesAvailable, flags);
+        if (FAILED(m_render->ReleaseBuffer(framesAvailable, flags))) {
+            m_failed = true;
+            break;
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
 
+    m_running = false;
     if (hTask) AvRevertMmThreadCharacteristics(hTask);
 }
