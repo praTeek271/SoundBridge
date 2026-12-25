@@ -108,6 +108,11 @@ internal static class NativeAudioRouterInterop
     [DllImport(DllName, CallingConvention = CallingConvention.StdCall)]
     internal static extern int SoundBridge_PlayCalibrationTone(IntPtr handle);
 
+    [DllImport(DllName, CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+    internal static extern int SoundBridge_ReconnectOutputDevice(
+        IntPtr handle,
+        [MarshalAs(UnmanagedType.LPWStr)] string deviceId);
+
     // ---- Status ------------------------------------------------------------
 
     [DllImport(DllName, CallingConvention = CallingConvention.StdCall)]
@@ -118,6 +123,12 @@ internal static class NativeAudioRouterInterop
 
     [DllImport(DllName, CallingConvention = CallingConvention.StdCall)]
     internal static extern int SoundBridge_GetActiveOutputCount(IntPtr handle);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.StdCall, CharSet = CharSet.Unicode)]
+    internal static extern int SoundBridge_GetActiveSourceDeviceId(
+        IntPtr handle,
+        StringBuilder buffer,
+        int bufferChars);
 
     // ---- Error reporting (NEW) ---------------------------------------------
 

@@ -57,16 +57,20 @@ size_t LoopbackCapture::ReadAvailable(std::vector<BYTE>& out) {
     size_t totalBytes = 0;
     UINT32 packetLength = 0;
 
-    if (FAILED(m_capture->GetNextPacketSize(&packetLength)))
+    if (FAILED(m_capture->GetNextPacketSize(&packetLength))) {
+        m_failed = true;
         return 0;
+    }
 
     while (packetLength != 0) {
         BYTE* data = nullptr;
         UINT32 numFrames = 0;
         DWORD flags = 0;
 
-        if (FAILED(m_capture->GetBuffer(&data, &numFrames, &flags, nullptr, nullptr)))
+        if (FAILED(m_capture->GetBuffer(&data, &numFrames, &flags, nullptr, nullptr))) {
+            m_failed = true;
             break;
+        }
 
         size_t bytes = static_cast<size_t>(numFrames) * m_format->nBlockAlign;
         size_t offset = out.size();

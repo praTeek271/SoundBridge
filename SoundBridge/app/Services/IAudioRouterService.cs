@@ -10,6 +10,8 @@ public interface IAudioRouterService
 
     AudioDeviceDescriptor? GetSourceDevice();
 
+    string? GetActiveSourceDeviceId();
+
     bool IsRoutingActive { get; }
 
     double PeakLevel { get; }
@@ -37,4 +39,6 @@ public interface IAudioRouterService
     void UpdateRouting();
 
     void PlayCalibrationBeeps();
+
+    void ReconnectOutputDevice(string deviceId);
 }

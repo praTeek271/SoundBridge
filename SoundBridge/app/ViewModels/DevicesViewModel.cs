@@ -25,8 +25,11 @@ public sealed class DevicesViewModel : ViewModelBase
     private double _levelPercent;
     private string _windowsDefaultDeviceName = "Detecting...";
     private int _refreshTickCounter;
+    private int _devicePollTickCounter;
 
     public event Action? OpenCalibrationRequested;
+
+    public event Action<IReadOnlySet<string>, string?>? LiveDevicesRefreshed;
 
     public DevicesViewModel(IAudioRouterService service)
     {
@@ -259,12 +262,30 @@ public sealed class DevicesViewModel : ViewModelBase
 
     public void RefreshLiveStatus()
     {
+        IsRoutingActive = _service.IsRoutingActive || ActiveTemplate?.IsRoutingActive == true;
+
+        // Throttle: poll online devices & active source every ~1.5 seconds (12 ticks)
+        _devicePollTickCounter++;
+        if (_devicePollTickCounter >= 12)
+        {
+            _devicePollTickCounter = 0;
+            var onlineIds = _service.GetRenderDevices()
+                .Select(d => d.Id)
+                .ToHashSet(StringComparer.Ordinal);
+            foreach (var dev in Devices)
+            {
+                dev.IsOnline = onlineIds.Contains(dev.Id);
+            }
+
+            var activeSourceId = IsRoutingActive ? _service.GetActiveSourceDeviceId() : null;
+            LiveDevicesRefreshed?.Invoke(onlineIds, activeSourceId);
+        }
+
         var selectedOutputs = ActiveTemplate?.Outputs.Where(output => output.IsEnabled).ToList()
             ?? new List<DeviceViewModel>();
 
         ActiveOutputCount = selectedOutputs.Count;
         TotalOutputCount = Devices.Count;
-        IsRoutingActive = _service.IsRoutingActive || ActiveTemplate?.IsRoutingActive == true;
         RoutingStatusText = IsRoutingActive ? "Routing active" : "Routing disabled";
         LevelPercent = IsRoutingActive
             ? Math.Min(1.0, Math.Max(0.05, _service.PeakLevel))
@@ -293,6 +314,41 @@ public sealed class DevicesViewModel : ViewModelBase
     public void ResetConsoleExpansionForNavigation()
     {
         IsConsoleExpanded = false;
+    }
+
+    public void NotifySourceUpdated()
+    {
+        RaisePropertyChanged(nameof(SourceStatusText));
+        RaisePropertyChanged(nameof(MasterDeviceDisplay));
+    }
+
+    public void TryReconnectOutput(DeviceViewModel? device)
+    {
+        if (device is null) return;
+
+        if (ActiveTemplate is not null)
+        {
+            ActiveTemplate.TryReconnectOutput(device);
+            ScanStatus = ActiveTemplate.StatusText;
+            RefreshLiveStatus();
+            return;
+        }
+
+        var onlineIds = _service.GetRenderDevices()
+            .Select(d => d.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        device.IsOnline = onlineIds.Contains(device.Id);
+        if (device.IsOnline && _service.IsRoutingActive)
+        {
+            _service.ReconnectOutputDevice(device.Id);
+            ScanStatus = $"{device.Name} found — reconnecting...";
+        }
+        else
+        {
+            ScanStatus = device.IsOnline
+                ? $"{device.Name} is back online."
+                : $"{device.Name} is still offline.";
+        }
     }
 
     private void RefreshWindowsDefaultOutput()
@@ -408,6 +464,7 @@ public sealed class DevicesViewModel : ViewModelBase
             Volume = source.Volume,
             DelayMs = source.DelayMs,
             IsActive = source.IsActive,
+            IsOnline = source.IsOnline,
             SampleRateHz = source.SampleRateHz,
             ChannelCount = source.ChannelCount,
             BitsPerSample = source.BitsPerSample,

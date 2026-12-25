@@ -65,10 +65,11 @@ RenderStream::RenderStream(
     // ---- Pre-fill delay silence into queue ---------------------------------
     // This shifts all audio from this device into the future by delayMs,
     // letting slower devices (e.g. Bluetooth) stay in sync with faster ones.
-    if (delayMs > 0 && m_format.Format.nAvgBytesPerSec > 0) {
+    const size_t oneSecBytes = static_cast<size_t>(m_format.Format.nAvgBytesPerSec);
+    size_t delayBytes = 0;
+    if (delayMs > 0 && oneSecBytes > 0 && m_format.Format.nBlockAlign > 0) {
         int clampedMs = std::min(delayMs, MAX_DELAY_MS);
-        size_t delayBytes = static_cast<size_t>(m_format.Format.nAvgBytesPerSec)
-                            * static_cast<size_t>(clampedMs) / 1000;
+        delayBytes = oneSecBytes * static_cast<size_t>(clampedMs) / 1000;
         // Round down to block-aligned boundary
         delayBytes = (delayBytes / m_format.Format.nBlockAlign) * m_format.Format.nBlockAlign;
         if (delayBytes > 0) {
@@ -76,6 +77,7 @@ RenderStream::RenderStream(
             m_queue.insert(m_queue.end(), delayBytes, BYTE(0));
         }
     }
+    m_maxQueueBytes = std::max(oneSecBytes, delayBytes + oneSecBytes);
 
     hr = m_client->Start();
     if (FAILED(hr))
@@ -94,13 +96,15 @@ RenderStream::~RenderStream() {
 void RenderStream::Push(const BYTE* data, size_t numBytes) {
     if (numBytes == 0 || !m_running.load() || m_failed.load()) return;
 
+    m_hasAudioStarted.store(true);
+
     std::lock_guard<std::mutex> lock(m_mutex);
     m_queue.insert(m_queue.end(), data, data + numBytes);
 
-    // Cap queue at ~1 second to prevent unbounded growth if a device stalls.
-    const size_t maxBytes = static_cast<size_t>(m_format.Format.nAvgBytesPerSec);
-    if (maxBytes > 0 && m_queue.size() > maxBytes) {
-        size_t drop = m_queue.size() - maxBytes;
+    // Cap queue at max(1s, delayMs + 1s) to prevent unbounded growth if a device stalls
+    // without clipping configured delay silence.
+    if (m_maxQueueBytes > 0 && m_queue.size() > m_maxQueueBytes) {
+        size_t drop = m_queue.size() - m_maxQueueBytes;
         // Drop whole frames only
         drop = (drop / m_format.Format.nBlockAlign) * m_format.Format.nBlockAlign;
         if (drop > 0)
@@ -143,7 +147,7 @@ void RenderStream::RenderLoop() {
         size_t       bytesCopied  = 0;
         DWORD        flags        = 0;
 
-        {
+        if (m_hasAudioStarted.load()) {
             std::lock_guard<std::mutex> lock(m_mutex);
             bytesCopied = std::min(bytesNeeded, m_queue.size());
 

@@ -32,6 +32,16 @@ public partial class OutputTileControl : UserControl
         InitializeComponent();
     }
 
+    public event EventHandler<DeviceViewModel>? ReconnectRequested;
+
+    private void OfflineBadge_Click(object sender, RoutedEventArgs e)
+    {
+        if (Device is not null)
+        {
+            ReconnectRequested?.Invoke(this, Device);
+        }
+    }
+
     public DeviceViewModel? Device
     {
         get => (DeviceViewModel?)GetValue(DeviceProperty);

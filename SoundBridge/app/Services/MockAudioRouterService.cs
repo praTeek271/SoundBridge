@@ -85,6 +85,8 @@ public sealed class MockAudioRouterService : IAudioRouterService
     public AudioDeviceDescriptor? GetSourceDevice() =>
         _devices.FirstOrDefault(d => d.Id == _sourceDeviceId);
 
+    public string? GetActiveSourceDeviceId() => _sourceDeviceId;
+
     public bool IsRoutingActive => _isRoutingActive;
 
     public double PeakLevel => _peakLevel;
@@ -171,6 +173,10 @@ public sealed class MockAudioRouterService : IAudioRouterService
     public void PlayCalibrationBeeps()
     {
         _peakLevel = 0.95;
+    }
+
+    public void ReconnectOutputDevice(string deviceId)
+    {
     }
 
     private sealed class OutputDeviceState

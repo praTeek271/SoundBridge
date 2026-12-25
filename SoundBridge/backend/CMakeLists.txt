@@ -32,6 +32,7 @@ endif()
 # ---------------------------------------------------------------------------
 add_library(SoundBridgeNative STATIC
     src/audio/DeviceEnumerator.cpp
+    src/audio/DeviceNotificationClient.cpp
     src/audio/LoopbackCapture.cpp
     src/audio/RenderStream.cpp
     src/audio/MultiRenderer.cpp

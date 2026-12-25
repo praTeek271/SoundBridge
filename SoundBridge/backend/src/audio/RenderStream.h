@@ -65,8 +65,10 @@ private:
 
     std::deque<BYTE>  m_queue;
     mutable std::mutex m_mutex;
+    size_t            m_maxQueueBytes = 0;
 
     std::thread        m_thread;
     std::atomic<bool>  m_running{false};
     std::atomic<bool>  m_failed{false};
+    std::atomic<bool>  m_hasAudioStarted{false};
 };

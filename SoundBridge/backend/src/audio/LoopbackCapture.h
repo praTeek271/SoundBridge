@@ -33,8 +33,11 @@ public:
     // normal when the source device is silent/idle - just call again later.
     size_t ReadAvailable(std::vector<BYTE>& out);
 
+    bool IsFailed() const { return m_failed; }
+
 private:
     Microsoft::WRL::ComPtr<IAudioClient> m_client;
     Microsoft::WRL::ComPtr<IAudioCaptureClient> m_capture;
     WAVEFORMATEX* m_format = nullptr;  // CoTaskMemAlloc'd by GetMixFormat, freed in dtor
+    bool m_failed = false;
 };

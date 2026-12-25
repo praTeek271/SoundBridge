@@ -34,4 +34,12 @@ public partial class DevicesView : UserControl
             viewModel.ToggleConsoleCommand.Execute(null);
         }
     }
+
+    private void OutputTile_ReconnectRequested(object? sender, DeviceViewModel device)
+    {
+        if (DataContext is DevicesViewModel viewModel)
+        {
+            viewModel.TryReconnectOutput(device);
+        }
+    }
 }

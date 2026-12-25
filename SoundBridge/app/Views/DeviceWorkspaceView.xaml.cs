@@ -24,4 +24,14 @@ public partial class DeviceWorkspaceView : UserControl
 
         device.DelayMs = Math.Clamp(device.DelayMs + delta, 0, 500);
     }
+
+    private void OfflineBadge_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (sender is Button button
+            && button.DataContext is DeviceViewModel device
+            && DataContext is DeviceWorkspaceViewModel viewModel)
+        {
+            viewModel.TryReconnectOutput(device);
+        }
+    }
 }

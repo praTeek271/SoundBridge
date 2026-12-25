@@ -18,6 +18,9 @@
                     <DataTrigger Binding="{Binding IsRoutingActive, ElementName=Root}" Value="False">
                         <Setter Property="Opacity" Value="0.45" />
                     </DataTrigger>
+                    <DataTrigger Binding="{Binding Device.IsOnline, ElementName=Root}" Value="False">
+                        <Setter Property="Opacity" Value="0.40" />
+                    </DataTrigger>
                 </Style.Triggers>
             </Style>
         </Border.Style>
@@ -33,25 +36,69 @@
                            FontWeight="SemiBold"
                            TextTrimming="CharacterEllipsis" />
 
-                <Ellipse Grid.Column="1"
-                         Width="7"
-                         Height="7"
-                         Fill="{StaticResource MutedTextBrush}"
-                         VerticalAlignment="Center"
-                         Margin="8,0,0,0">
-                    <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Setter Property="Fill" Value="{StaticResource MutedTextBrush}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsRoutingActive, ElementName=Root}" Value="True">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                    <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Ellipse.Style>
-                </Ellipse>
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="8,0,0,0">
+                    <Button Click="OfflineBadge_Click"
+                            Cursor="Hand"
+                            ToolTip="Click to check if this device is back online and reconnect"
+                            Background="#33FF6B6B"
+                            BorderBrush="#66FF6B6B"
+                            BorderThickness="1"
+                            Padding="6,2"
+                            Margin="0,0,6,0">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                    CornerRadius="4"
+                                                    Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Device.IsOnline, ElementName=Root}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <TextBlock Text="OFFLINE"
+                                   FontSize="9"
+                                   FontWeight="Bold"
+                                   Foreground="#FFFF8A8A" />
+                    </Button>
+
+                    <Ellipse Width="7"
+                             Height="7"
+                             Fill="{StaticResource MutedTextBrush}"
+                             VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="Fill" Value="{StaticResource MutedTextBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRoutingActive, ElementName=Root}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Device.IsOnline, ElementName=Root}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Setter Property="Fill" Value="{StaticResource MutedTextBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                </StackPanel>
             </Grid>
 
             <controls:SmoothMeterControl Height="7"

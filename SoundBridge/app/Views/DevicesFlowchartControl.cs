@@ -119,14 +119,20 @@ public sealed class DevicesFlowchartControl : FrameworkElement
         {
             var stepY = totalHeight / (outputs.Count + 1);
             var output = new Point(690, stepY * (i + 1));
-            DrawNode(dc, output, "\uE767", outputs[i].Name, "Output", nodeTextBrush, mutedTextBrush);
+            var isOutputOnline = outputs[i].IsOnline;
+            var outTitleBrush = (IsConfigured && isOutputOnline) ? _textBrush : _mutedBrush;
+            var outSubBrush = (IsConfigured && isOutputOnline) ? _subtleTextBrush : _mutedBrush;
+            var outPen = (IsConfigured && isOutputOnline) ? accentPen : _mutedPen;
+            var outSubtitle = isOutputOnline ? "Output" : "Offline";
+
+            DrawNode(dc, output, "\uE767", outputs[i].Name, outSubtitle, outTitleBrush, outSubBrush);
 
             var start = new Point(router.X + NodeWidth / 2, router.Y);
             var end = new Point(output.X - NodeWidth / 2, output.Y);
             var geometry = BuildBezier(start, end);
-            dc.DrawGeometry(null, accentPen, geometry);
+            dc.DrawGeometry(null, outPen, geometry);
 
-            if (IsConfigured)
+            if (IsConfigured && isOutputOnline)
             {
                 DrawMovingDot(dc, start, end, i);
             }

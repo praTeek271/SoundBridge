@@ -259,6 +259,12 @@ public sealed class NativeAudioRouterService : IAudioRouterService, IDisposable
             "PlayCalibrationTone");
     }
 
+    public void ReconnectOutputDevice(string deviceId)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId)) return;
+        NativeAudioRouterInterop.SoundBridge_ReconnectOutputDevice(_handle, deviceId);
+    }
+
     // ---- IAudioRouterService — Status -------------------------------------
 
     public bool IsRoutingActive
@@ -269,4 +275,11 @@ public sealed class NativeAudioRouterService : IAudioRouterService, IDisposable
 
     public int ActiveOutputCount
         => NativeAudioRouterInterop.SoundBridge_GetActiveOutputCount(_handle);
+
+    public string? GetActiveSourceDeviceId()
+    {
+        var buf = new StringBuilder(512);
+        int len = NativeAudioRouterInterop.SoundBridge_GetActiveSourceDeviceId(_handle, buf, buf.Capacity);
+        return len > 0 ? buf.ToString() : null;
+    }
 }

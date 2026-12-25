@@ -7,6 +7,7 @@ public sealed class DeviceViewModel : ViewModelBase
     private int _delayMs;
     private bool _isDefault;
     private bool _isActive;
+    private bool _isOnline = true;
     private string _name = string.Empty;
     private string _id = string.Empty;
     private int _sampleRateHz;
@@ -63,6 +64,18 @@ public sealed class DeviceViewModel : ViewModelBase
     {
         get => _isActive;
         set => SetProperty(ref _isActive, value);
+    }
+
+    public bool IsOnline
+    {
+        get => _isOnline;
+        set
+        {
+            if (SetProperty(ref _isOnline, value))
+            {
+                RaisePropertyChanged(nameof(MetadataSummary));
+            }
+        }
     }
 
     public int SampleRateHz
@@ -145,7 +158,7 @@ public sealed class DeviceViewModel : ViewModelBase
             var channels = ChannelCount > 0 ? $"{ChannelCount} ch" : "Unknown ch";
             var bitDepth = BitsPerSample > 0 ? $"{BitsPerSample}-bit" : "Unknown bit";
             var volume = VolumePercent >= 0 ? $"{VolumePercent}% vol" : "Unknown vol";
-            var defaultMarker = IsDefault ? "default" : "available";
+            var defaultMarker = !IsOnline ? "offline" : IsDefault ? "default" : "available";
 
             return $"{Category} / {sampleRate} / {channels} / {bitDepth} / {volume} / {defaultMarker}";
         }

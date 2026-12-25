@@ -5,6 +5,7 @@
 #include <Windows.h>
 
 #include <cstring>
+#include <cwchar>
 #include <memory>
 #include <string>
 #include <vector>
@@ -196,6 +197,15 @@ SoundBridge_PlayCalibrationTone(SoundBridgeHandle* handle) noexcept {
     return Guard(handle, [&] { handle->engine.PlayCalibrationTone(); });
 }
 
+__declspec(dllexport) int __stdcall
+SoundBridge_ReconnectOutputDevice(
+    SoundBridgeHandle* handle,
+    const wchar_t*     deviceId) noexcept
+{
+    if (!handle || !deviceId) return 0;
+    return Guard(handle, [&] { handle->engine.RequestReconnectOutput(deviceId); });
+}
+
 // ---- Status ----------------------------------------------------------------
 
 __declspec(dllexport) int __stdcall
@@ -211,6 +221,24 @@ SoundBridge_GetPeakLevel(SoundBridgeHandle* handle) noexcept {
 __declspec(dllexport) int __stdcall
 SoundBridge_GetActiveOutputCount(SoundBridgeHandle* handle) noexcept {
     return handle ? static_cast<int>(handle->engine.ActiveOutputCount()) : 0;
+}
+
+__declspec(dllexport) int __stdcall
+SoundBridge_GetActiveSourceDeviceId(
+    SoundBridgeHandle* handle,
+    wchar_t*           buffer,
+    int                bufferChars) noexcept
+{
+    if (!handle || !buffer || bufferChars <= 0) return 0;
+    std::wstring id = handle->engine.GetActiveSourceDeviceId();
+    if (id.empty()) {
+        buffer[0] = L'\0';
+        return 0;
+    }
+    size_t copyLen = std::min(id.size(), static_cast<size_t>(bufferChars - 1));
+    std::wmemcpy(buffer, id.data(), copyLen);
+    buffer[copyLen] = L'\0';
+    return static_cast<int>(copyLen);
 }
 
 // ---- Error reporting -------------------------------------------------------

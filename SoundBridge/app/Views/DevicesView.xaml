@@ -272,6 +272,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <controls:OutputTileControl Device="{Binding}"
+                                                                        ReconnectRequested="OutputTile_ReconnectRequested"
                                                                         IsRoutingActive="{Binding DataContext.IsRoutingActive, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}"
                                                                         LevelPercent="{Binding DataContext.LevelPercent, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" />
                                         </DataTemplate>

@@ -50,6 +50,28 @@ public sealed class MainViewModel : ViewModelBase
             Devices.SetActiveTemplate(isActive ? Calibration.ActiveDevice : null);
             Devices.SetRoutingActive(isActive);
         };
+        Devices.LiveDevicesRefreshed += (onlineIds, activeSourceId) =>
+        {
+            if (CreatedDeviceItems is null)
+            {
+                return;
+            }
+
+            foreach (var item in CreatedDeviceItems)
+            {
+                if (item.Page is DeviceWorkspaceViewModel page)
+                {
+                    page.ApplyOnlineDeviceSet(onlineIds);
+                }
+            }
+
+            if (Devices.ActiveTemplate is not null
+                && Devices.ActiveTemplate.ApplyRuntimeSourceSwitch(activeSourceId))
+            {
+                Calibration.SyncRuntimeSource();
+                Devices.NotifySourceUpdated();
+            }
+        };
         Settings = new SettingsViewModel(RouterService, _settingsStore);
         About = new AboutViewModel();
 

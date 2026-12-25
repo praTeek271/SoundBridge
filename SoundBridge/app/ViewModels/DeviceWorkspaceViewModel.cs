@@ -16,6 +16,7 @@ public sealed class DeviceWorkspaceViewModel : ViewModelBase
     private bool _isConfigurationApplied;
     private bool _isRoutingActive;
     private bool _hasPendingRoutingUpdate;
+    private bool _suppressInvalidateOnSourceChange;
 
     public DeviceWorkspaceViewModel(
         IAudioRouterService service,
@@ -121,8 +122,11 @@ public sealed class DeviceWorkspaceViewModel : ViewModelBase
                 SetProperty(ref _selectedSourceId, value?.Id, nameof(SelectedSourceId));
                 RaisePropertyChanged(nameof(SelectedSourceDisplayName));
                 RaisePropertyChanged(nameof(SampleRateKhz));
-                InvalidateAppliedConfiguration();
-                NotifyRoutingChanged();
+                if (!_suppressInvalidateOnSourceChange)
+                {
+                    InvalidateAppliedConfiguration();
+                    NotifyRoutingChanged();
+                }
             }
         }
     }
@@ -400,6 +404,72 @@ public sealed class DeviceWorkspaceViewModel : ViewModelBase
         IsRoutingActive = false;
         HasPendingRoutingUpdate = false;
         RaisePropertyChanged(nameof(SelectButtonText));
+    }
+
+    public void ApplyOnlineDeviceSet(IReadOnlySet<string> onlineIds)
+    {
+        foreach (var output in Outputs)
+        {
+            output.IsOnline = onlineIds.Contains(output.Id);
+        }
+    }
+
+    public bool TryReconnectOutput(DeviceViewModel? device)
+    {
+        if (device is null) return false;
+
+        var onlineDevices = _service.GetRenderDevices();
+        var onlineIds = onlineDevices.Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+        ApplyOnlineDeviceSet(onlineIds);
+
+        if (!onlineIds.Contains(device.Id))
+        {
+            StatusText = $"{device.Name} is still offline. Turn it on or reconnect it, then click OFFLINE again.";
+            return false;
+        }
+
+        device.IsOnline = true;
+        if (_service.IsRoutingActive)
+        {
+            _service.ReconnectOutputDevice(device.Id);
+            StatusText = $"{device.Name} found — reconnecting into active routing session...";
+        }
+        else
+        {
+            StatusText = $"{device.Name} is back online.";
+        }
+        return true;
+    }
+
+    public bool ApplyRuntimeSourceSwitch(string? newSourceId)
+    {
+        if (string.IsNullOrWhiteSpace(newSourceId)
+            || string.Equals(SelectedSource?.Id, newSourceId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var nextSource = SourceDevices.FirstOrDefault(d =>
+            string.Equals(d.Id, newSourceId, StringComparison.Ordinal));
+        if (nextSource is null)
+        {
+            return false;
+        }
+
+        _suppressInvalidateOnSourceChange = true;
+        try
+        {
+            _showSystemDefaultAlias = false;
+            SelectedSource = nextSource;
+            StatusText = $"Source auto-switched to {nextSource.FriendlyName}";
+            RaisePropertyChanged(nameof(InputCount));
+            RaisePropertyChanged(nameof(RoutingSummary));
+            return true;
+        }
+        finally
+        {
+            _suppressInvalidateOnSourceChange = false;
+        }
     }
 
     public bool TryUpdateRouting(out string message)

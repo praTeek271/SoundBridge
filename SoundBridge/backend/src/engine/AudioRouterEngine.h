@@ -38,6 +38,10 @@ public:
     // before calling this.
     void UpdateRouting(std::wstring sourceDeviceId, std::vector<std::wstring> outputDeviceIds);
 
+    // Requests an immediate off-thread reconnect attempt for an output device
+    // during an active routing session. Safe to call from any thread.
+    void RequestReconnectOutput(const std::wstring& deviceId);
+
     // ---- Status ------------------------------------------------------------
     bool   IsRunning()         const { return m_running.load(); }
     float  PeakLevel()         const { return m_peakLevel.load(); }
@@ -46,6 +50,10 @@ public:
     // Returns the last error message from a failed Start()/RoutingLoop().
     // Empty string if no error has occurred or last operation succeeded.
     std::string GetLastError() const;
+
+    // Returns the currently active source endpoint ID (may differ from the
+    // configured source if auto-switch occurred after a source disconnect).
+    std::wstring GetActiveSourceDeviceId() const;
 
     // ---- Calibration -------------------------------------------------------
     // Generates 3×800Hz beeps and injects them into the running renderer.
@@ -63,6 +71,7 @@ private:
 
     mutable std::mutex          m_configMutex;
     std::wstring                m_sourceDeviceId;
+    std::wstring                m_activeSourceDeviceId;
     std::vector<std::wstring>   m_outputDeviceIds;
     std::map<std::wstring,float> m_outputVolumes;  // deviceId → gain [0,1]
     std::map<std::wstring,int>   m_outputDelays;   // deviceId → ms  [0,2000]
@@ -84,4 +93,8 @@ private:
     // consumed and cleared by RoutingLoop on the next iteration.
     std::mutex           m_calibMutex;
     std::vector<uint8_t> m_calibBuffer;
+
+    // Manual reconnect requests from the UI (clickable OFFLINE badge).
+    std::mutex                m_manualReconnectMutex;
+    std::vector<std::wstring> m_manualReconnectQueue;
 };

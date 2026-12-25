@@ -233,14 +233,71 @@
                                     </Grid.RowDefinitions>
 
                                     <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                              IsEnabled="{Binding IsOnline, Mode=OneWay}"
                                               HorizontalAlignment="Center"
                                               VerticalAlignment="Center" />
 
                                     <StackPanel Grid.Column="1"
                                                 VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Name}"
-                                                   FontSize="13"
-                                                   TextTrimming="CharacterEllipsis" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontSize="13"
+                                                       TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                        <Setter Property="Opacity" Value="1" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsOnline}" Value="False">
+                                                                <Setter Property="Opacity" Value="0.42" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <Button Grid.Column="1"
+                                                    Click="OfflineBadge_Click"
+                                                    DataContext="{Binding}"
+                                                    Cursor="Hand"
+                                                    ToolTip="Click to check if this device is back online and reconnect"
+                                                    Background="#33FF6B6B"
+                                                    BorderBrush="#66FF6B6B"
+                                                    BorderThickness="1"
+                                                    Padding="7,2"
+                                                    Margin="8,0,8,0"
+                                                    VerticalAlignment="Center">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}"
+                                                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                                                            CornerRadius="4"
+                                                                            Padding="{TemplateBinding Padding}">
+                                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsOnline}" Value="False">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                                <TextBlock Text="OFFLINE"
+                                                           FontSize="9"
+                                                           FontWeight="Bold"
+                                                           Foreground="#FFFF8A8A" />
+                                            </Button>
+                                        </Grid>
                                         <TextBlock Text="{Binding MetadataSummary}"
                                                    FontSize="11"
                                                    Foreground="{StaticResource MutedTextBrush}"
@@ -249,6 +306,7 @@
                                     </StackPanel>
 
                                     <StackPanel Grid.Column="2"
+                                                IsEnabled="{Binding IsOnline, Mode=OneWay}"
                                                 Orientation="Horizontal"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center"

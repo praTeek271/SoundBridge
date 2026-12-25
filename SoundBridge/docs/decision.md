@@ -23,6 +23,21 @@ This document records key technical decisions made during `v1.6.0` development (
 
 ---
 
-## 3. Update Alert Decisions (Planned)
+## 3. Drift / Delay Compensation Decisions
+- **Hold pre-filled delay silence until first `Push()`:** `RenderStream::RenderLoop()` previously drained `m_queue` silence immediately upon construction—while other devices were still opening and before `LoopbackCapture::Start()` ran. `RenderLoop()` now outputs `AUDCLNT_BUFFERFLAGS_SILENT` without consuming `m_queue` until `m_hasAudioStarted` is set by the first `Push()`.
+- **Scale queue cap with `delayMs`:** `RenderStream::Push()` previously capped `m_queue` at 1 second (`nAvgBytesPerSec`), clipping any `delayMs > 1000`. The cap is now `max(1s, delayBytes + 1s)`.
+
+---
+
+## 4. Source-Device Loss & UI Offline State (Observed in Phase 1 Testing)
+- **Finding:** When a Bluetooth device is set as the Master/Source and disconnects, `LoopbackCapture` keeps returning 0 bytes so routing stays alive with no audio.
+- **Planned behavior:**
+  - Detect source-device disconnect via `IMMNotificationClient` (and capture invalidation) and **auto-shift** to the next stable active output/source (e.g., built-in PC speaker) or stop cleanly if none is available.
+  - Reflect disconnected/offline devices in the UI across **Devices**, **Multi-output**, and **Calibration** pages (faded name + disabled controls + clickable `OFFLINE · RETRY` badge).
+- **Manual reconnect via clickable `OFFLINE · RETRY` badge:** Clicking the badge re-scans active Windows render endpoints; if the device is present and routing is active, it calls `SoundBridge_ReconnectOutputDevice` to queue an immediate off-thread reconnect (`nextTryAt = now`) and tap into the ongoing routing session without stopping other outputs.
+
+---
+
+## 5. Update Alert Decisions (Planned)
 - **Offline-first preserved:** Update checks are optional (toggleable in `AppSettings`), throttled to at most once every 24 hours, non-blocking, and fail silently when offline.
 - **Source of truth:** GitHub Releases (`prateek271/SoundBridge`), opening the release page in the user's browser on Download.

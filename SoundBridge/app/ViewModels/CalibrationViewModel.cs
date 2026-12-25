@@ -201,6 +201,24 @@ public sealed class CalibrationViewModel : ViewModelBase
         StatusText = "Routing changes detected. Review and click Update Routing.";
     }
 
+    public void SyncRuntimeSource()
+    {
+        RaisePropertyChanged(nameof(ActiveDeviceMaster));
+        RaisePropertyChanged(nameof(ActiveDeviceSampleRate));
+        if (ActiveDevice is not null)
+        {
+            ReferenceDevice = ActiveDeviceMaster == "--" ? ReferenceDevice : ActiveDeviceMaster;
+            StatusText = $"Source auto-switched to {ActiveDeviceMaster}";
+        }
+    }
+
+    public void TryReconnectOutput(DeviceViewModel? device)
+    {
+        if (device is null || ActiveDevice is null) return;
+        ActiveDevice.TryReconnectOutput(device);
+        StatusText = ActiveDevice.StatusText;
+    }
+
     public void ClearActiveDevice()
     {
         ActiveDevice = null;
